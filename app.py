@@ -4,10 +4,10 @@ import numpy as np
 from datetime import timedelta
 from collections import Counter
 
-st.set_page_config(page_title="MAYA AI - The Complete Masterpiece", layout="wide")
+st.set_page_config(page_title="MAYA AI - Ultimate Dynamic Pattern Engine", layout="wide")
 
-st.title("MAYA AI 🏆: The Complete Masterpiece Engine")
-st.markdown("Isme **Histry Match**, **Number Votes**, **Jackpot Trap**, **Local/Global Streaks** aur naya **5D Binary Pattern (1/0)** sab kuch ek saath shamil hai!")
+st.title("MAYA AI 🏆: Dynamic Tier-Pattern Master Engine")
+st.markdown("Yeh engine **2, 3, 5, 7 aur 10 din** ke patterns test karta hai, aur batata hai ki aaj sabse strong pattern **Part 1, Part 2 ya Part 3** mein se kis par ishara kar raha hai. Saath hi Histry Match aur Votes bhi shamil hain!")
 
 # --- 1. Sidebar ---
 st.sidebar.header("📁 Data Settings")
@@ -67,30 +67,19 @@ if uploaded_file is not None:
                     max(['M1','M2','M3'], key=lambda k: hit_history[k]),
                     max(['L1','L2','L3'], key=lambda k: hit_history[k])]
 
-        # Fast prediction for Binary 1/0 generation
-        def get_fast_prediction(history_list):
-            if len(history_list) < 15: return []
-            sp, _ = get_sub_parts(history_list[-15:], max_limit)
-            bh, bm, bl = get_winner_parts(history_list, 15)
-            return sp[bh] + sp[bm] + sp[bl]
-
-        # --- 3. BINARY HISTORY GENERATOR (For 5D Logic) ---
-        binary_matrix = {}
-        with st.spinner("⏳ Building 1/0 Binary History Matrix..."):
-            for shift in shift_order:
-                if shift in filtered_df.columns:
-                    hist_full = filtered_df[shift].dropna().astype(int).tolist()
-                    if len(hist_full) < 20: 
-                        binary_matrix[shift] = []
-                        continue
-                    b_arr = []
-                    limit_days = min(40, len(hist_full) - 15)
-                    for b_day in range(limit_days, 0, -1):
-                        h_test = hist_full[:-b_day]
-                        actual_res = hist_full[-b_day]
-                        preds = get_fast_prediction(h_test)
-                        b_arr.append(1 if actual_res in preds else 0)
-                    binary_matrix[shift] = b_arr
+        # Fast consensus generator for building Tier History
+        def get_fast_consensus(hist_list):
+            if len(hist_list) < 15: return [], [], []
+            tfs = [5, 15, 30] # Fast TFs for historical checking
+            all_v = []
+            for tf in tfs:
+                if len(hist_list) >= tf:
+                    bp = get_winner_parts(hist_list, tf)
+                    sp, _ = get_sub_parts(hist_list[-tf:], max_limit)
+                    all_v.extend(sp[bp[0]] + sp[bp[1]] + sp[bp[2]])
+            vc = Counter(all_v)
+            top35 = [x[0] for x in vc.most_common(35)]
+            return top35[0:11], top35[11:23], top35[23:35] # P1, P2, P3
 
         # UI Formatter
         def render_ank(nums, jackpots, votes, highlight_num=None):
@@ -107,13 +96,13 @@ if uploaded_file is not None:
             html += "</div>"
             return html
 
-        # --- 4. ALL SHIFT PROCESSING ---
-        timeframes = [3, 5, 7, 10, 14, 15, 20, 25, 30]
+        # --- 4. ALL SHIFT PROCESSING WITH DYNAMIC PATTERNS ---
+        full_timeframes = [3, 5, 7, 10, 14, 15, 20, 25, 30]
         
         for shift_name in shift_order:
             if shift_name not in df.columns: continue
             target_history = filtered_df[shift_name].dropna().astype(int).tolist()
-            if len(target_history) < 20: continue
+            if len(target_history) < 25: continue
             
             st.markdown(f"---")
             st.subheader(f"🧩 Shift: {shift_name}")
@@ -125,7 +114,7 @@ if uploaded_file is not None:
             past_for_match = df[df['DATE'].dt.date < selected_end_date][shift_name].dropna().astype(int).tolist()
             match_preds = []
             if len(past_for_match) >= 15:
-                for tf in timeframes:
+                for tf in full_timeframes:
                     if len(past_for_match) < tf: continue
                     bp = get_winner_parts(past_for_match, tf)
                     tsp, _ = get_sub_parts(past_for_match[-tf:], max_limit)
@@ -133,9 +122,74 @@ if uploaded_file is not None:
             
             is_hit = (actual_val in match_preds) if actual_val is not None else False
 
-            # --- B. NEXT DAY PREDICTIONS (9 Timeframes Voting) ---
+            # --- B. BUILD TIER HISTORY (P1, P2, P3, 0) FOR DYNAMIC PATTERN ---
+            with st.spinner("Analyzing Dynamic Tier Patterns..."):
+                tier_hist = []
+                days_to_check = min(60, len(target_history) - 15)
+                for b_day in range(days_to_check, 0, -1):
+                    h_test = target_history[:-b_day]
+                    actual_res = target_history[-b_day]
+                    p1_test, p2_test, p3_test = get_fast_consensus(h_test)
+                    
+                    if actual_res in p1_test: tier_hist.append('P1')
+                    elif actual_res in p2_test: tier_hist.append('P2')
+                    elif actual_res in p3_test: tier_hist.append('P3')
+                    else: tier_hist.append('0') # 0 means Failed
+
+                # --- C. FIND BEST PATTERN LENGTH (2, 3, 4, 5, 7, 10 days) ---
+                best_prob = -1
+                best_pred = '0'
+                best_len = 0
+                pattern_stats = ""
+                
+                pattern_lengths_to_test = [2, 3, 4, 5, 7, 10]
+                
+                for p_len in pattern_lengths_to_test:
+                    if len(tier_hist) <= p_len: continue
+                    cur_pattern = tier_hist[-p_len:] # Aaj ka current sequence
+                    
+                    matches = []
+                    # Find this sequence in the past
+                    for i in range(len(tier_hist) - p_len):
+                        if tier_hist[i:i+p_len] == cur_pattern:
+                            # What came NEXT?
+                            if i + p_len < len(tier_hist):
+                                matches.append(tier_hist[i+p_len])
+                    
+                    if matches:
+                        counts = Counter(matches)
+                        top_match, top_count = counts.most_common(1)[0]
+                        prob = top_count / len(matches)
+                        
+                        # We want the highest probability pattern
+                        if prob > best_prob:
+                            best_prob = prob
+                            best_pred = top_match
+                            best_len = p_len
+                            pattern_stats = f"{top_count}/{len(matches)} times ({int(prob*100)}%)"
+
+                # Status UI Logic based on Dynamic Pattern
+                status_color = "#1E90FF"
+                status_text = f"Normal Pattern (Best length: {best_len} days)"
+                
+                if best_pred == 'P1':
+                    status_text = f"🔥 STRONG ON PART 1 (Pattern Len: {best_len} days | Hit Rate: {pattern_stats})"
+                    status_color = "#00FF7F"
+                elif best_pred == 'P2':
+                    status_text = f"⚡ STRONG ON PART 2 (Pattern Len: {best_len} days | Hit Rate: {pattern_stats})"
+                    status_color = "#FFA500"
+                elif best_pred == 'P3':
+                    status_text = f"✨ TARGETING PART 3 (Pattern Len: {best_len} days | Hit Rate: {pattern_stats})"
+                    status_color = "#9370DB"
+                elif best_pred == '0':
+                    status_text = f"⚠️ DANGER ZONE - Pattern says FAIL (Length: {best_len} days | Fail Rate: {pattern_stats})"
+                    status_color = "#FF4B4B"
+                    
+                cur_pat_str = " ➔ ".join(tier_hist[-best_len:]) if best_len > 0 else "N/A"
+
+            # --- D. NEXT DAY PREDICTIONS (Full 9 Timeframes Consensus) ---
             all_votes, jackpot_pool = [], []
-            for tf in timeframes:
+            for tf in full_timeframes:
                 if len(target_history) < tf: continue
                 best_parts = get_winner_parts(target_history, tf)
                 today_sp, today_el = get_sub_parts(target_history[-tf:], max_limit)
@@ -148,70 +202,6 @@ if uploaded_file is not None:
             p1, p2, p3 = final_35[0:11], final_35[11:23], final_35[23:35]
             f_jackpots = list(set([n for n in final_35 if n in jackpot_pool]))
 
-            # --- C. STREAKS (Local & Global) ---
-            local_streak = 0
-            for i in range(1, 15):
-                if len(target_history) < i+15: break
-                if target_history[-i] not in final_35: local_streak += 1
-                else: break
-            
-            global_streak = 0
-            target_idx = shift_order.index(shift_name)
-            prior_shifts = shift_order[:target_idx]
-            latest_row = filtered_df.iloc[-1]
-            for ps in reversed(prior_shifts):
-                if ps in filtered_df.columns and pd.notna(latest_row[ps]):
-                    ps_val = int(latest_row[ps])
-                    ps_hist = filtered_df[ps].dropna().astype(int).tolist()[:-1]
-                    if len(ps_hist) > 30:
-                        ps_best = get_winner_parts(ps_hist, 15); ps_sp, _ = get_sub_parts(ps_hist[-15:], max_limit)
-                        if ps_val not in (ps_sp[ps_best[0]]+ps_sp[ps_best[1]]+ps_sp[ps_best[2]]): global_streak += 1
-                        else: break
-
-            # --- D. THE 5D BINARY PATTERN (1/0) LOGIC ---
-            target_bin = binary_matrix.get(shift_name, [])
-            status_5d = "Normal / Mixed Signals (1x)"
-            color_5d = "#1E90FF"
-            state_str = "Not enough history"
-            
-            if len(target_bin) >= 30:
-                local_pattern = tuple(target_bin[-2:])
-                global_pattern = 0
-                if target_idx > 0:
-                    prev_shift = shift_order[target_idx - 1]
-                    prev_bin = binary_matrix.get(prev_shift, [])
-                    if len(prev_bin) > 0: global_pattern = prev_bin[-1]
-                
-                current_state = (local_pattern[0], local_pattern[1], global_pattern)
-                tf_votes_for_1 = 0
-                tf_votes_for_0 = 0
-                
-                for tf in timeframes:
-                    if len(target_bin) < tf + 5: continue
-                    hist_1, hist_0 = 0, 0
-                    for i in range(len(target_bin) - tf, len(target_bin) - 1):
-                        h_loc = (target_bin[i-2], target_bin[i-1]) if i >= 2 else (0,0)
-                        h_glob = 0
-                        if target_idx > 0:
-                            prev_bin_hist = binary_matrix.get(shift_order[target_idx - 1], [])
-                            if i < len(prev_bin_hist): h_glob = prev_bin_hist[i]
-                            
-                        if (h_loc[0], h_loc[1], h_glob) == current_state:
-                            if target_bin[i+1] == 1: hist_1 += 1
-                            else: hist_0 += 1
-                            
-                    if hist_1 > hist_0: tf_votes_for_1 += 1
-                    elif hist_0 > hist_1: tf_votes_for_0 += 1
-
-                if tf_votes_for_1 > tf_votes_for_0 and tf_votes_for_1 >= 4:
-                    status_5d = f"🔥 STRONG HIGH FRAME (Predicts 1) | Votes: {tf_votes_for_1} TFs matched"
-                    color_5d = "#00FF7F"
-                elif tf_votes_for_0 > tf_votes_for_1 and tf_votes_for_0 >= 4:
-                    status_5d = f"⚠️ DANGER / LOW FRAME (Predicts 0) | Votes: {tf_votes_for_0} TFs matched"
-                    color_5d = "#FF4B4B"
-
-                state_str = f"Local 2 Days Pattern: {local_pattern} | Global Prior Shift: {global_pattern}"
-
             # --- E. DISPLAY UI ---
             c_res, c_stat = st.columns([1, 2])
             with c_res:
@@ -222,16 +212,28 @@ if uploaded_file is not None:
                 else:
                     st.write("Histry Match unavailable.")
             with c_stat:
-                st.markdown(f"<div style='border:2px solid {color_5d}; padding:8px; border-radius:8px; background:{color_5d}15;'>"
-                            f"<b style='color:{color_5d}; font-size:18px;'>{status_5d}</b><br>"
-                            f"<small><b>State:</b> {state_str} | <b>Streaks:</b> Local: {local_streak}, Global: {global_streak}</small></div>", unsafe_allow_html=True)
+                st.markdown(f"<div style='border:2px solid {status_color}; padding:8px; border-radius:8px; background:{status_color}15;'>"
+                            f"<b style='color:{status_color}; font-size:18px;'>{status_text}</b><br>"
+                            f"<small><b>Current Sequence:</b> [ {cur_pat_str} ] ➔ <b>Predicts: {best_pred}</b></small></div>", unsafe_allow_html=True)
 
             st.write(f"**Next Day ({target_date_next.strftime('%d %b')}) Predictions:**")
             col1, col2, col3 = st.columns(3)
-            with col1: st.markdown("**🥇 PART 1**"); st.markdown(render_ank(p1, f_jackpots, vote_counts), unsafe_allow_html=True)
-            with col2: st.markdown("**🥈 PART 2**"); st.markdown(render_ank(p2, f_jackpots, vote_counts), unsafe_allow_html=True)
-            with col3: st.markdown("**🥉 PART 3**"); st.markdown(render_ank(p3, f_jackpots, vote_counts), unsafe_allow_html=True)
+            
+            # Highlight boxes dynamically based on AI's Tier prediction
+            bg_p1 = "#2e2e2e" if best_pred != 'P1' else f"{status_color}30"
+            bg_p2 = "#2e2e2e" if best_pred != 'P2' else f"{status_color}30"
+            bg_p3 = "#2e2e2e" if best_pred != 'P3' else f"{status_color}30"
+
+            with col1: 
+                st.markdown(f"<div style='background:{bg_p1}; padding:5px; border-radius:5px;'><b>🥇 PART 1</b></div>", unsafe_allow_html=True)
+                st.markdown(render_ank(p1, f_jackpots, vote_counts), unsafe_allow_html=True)
+            with col2: 
+                st.markdown(f"<div style='background:{bg_p2}; padding:5px; border-radius:5px;'><b>🥈 PART 2</b></div>", unsafe_allow_html=True)
+                st.markdown(render_ank(p2, f_jackpots, vote_counts), unsafe_allow_html=True)
+            with col3: 
+                st.markdown(f"<div style='background:{bg_p3}; padding:5px; border-radius:5px;'><b>🥉 PART 3</b></div>", unsafe_allow_html=True)
+                st.markdown(render_ank(p3, f_jackpots, vote_counts), unsafe_allow_html=True)
 
     except Exception as e:
         st.error(f"Error: {e}")
-            
+                    
